@@ -9,8 +9,8 @@ pipeline {
     stages {
         stage('Build Docker Image') {
             steps {
-                sh '''
-                    docker build -t $DOCKER_USER/$IMAGE_NAME:$BUILD_NUMBER .
+                bat '''
+                    docker build -t %DOCKER_USER%/%IMAGE_NAME%:%BUILD_NUMBER% .
                 '''
             }
         }
@@ -22,11 +22,12 @@ pipeline {
                     usernameVariable: 'DOCKER_USERNAME',
                     passwordVariable: 'DOCKER_TOKEN'
                 )]) {
-                    sh '''
-                        echo "$DOCKER_TOKEN" | docker login \
-                          -u "$DOCKER_USERNAME" --password-stdin
+                    bat '''
+                        @echo off
+                        echo %DOCKER_TOKEN%| docker login -u "%DOCKER_USERNAME%" --password-stdin
+                        if errorlevel 1 exit /b 1
 
-                        docker push $DOCKER_USER/$IMAGE_NAME:$BUILD_NUMBER
+                        docker push %DOCKER_USER%/%IMAGE_NAME%:%BUILD_NUMBER%
                     '''
                 }
             }
@@ -34,12 +35,11 @@ pipeline {
 
         stage('Deploy to Kubernetes') {
             steps {
-                sh '''
-                    kubectl set image deployment/jenkins-demo \
-                      nginx=$DOCKER_USER/$IMAGE_NAME:$BUILD_NUMBER
+                bat '''
+                    kubectl set image deployment/jenkins-demo nginx=%DOCKER_USER%/%IMAGE_NAME%:%BUILD_NUMBER%
+                    if errorlevel 1 exit /b 1
 
-                    kubectl rollout status deployment/jenkins-demo \
-                      --timeout=180s
+                    kubectl rollout status deployment/jenkins-demo --timeout=180s
                 '''
             }
         }
@@ -47,7 +47,7 @@ pipeline {
 
     post {
         always {
-            sh 'docker logout || true'
+            bat 'docker logout || exit /b 0'
         }
     }
 }
