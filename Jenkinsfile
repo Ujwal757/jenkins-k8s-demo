@@ -2,10 +2,10 @@ pipeline {
     agent any
 
     environment {
-        DOCKER_USER = 'ujwal710'
-        IMAGE_NAME = 'jenkins-k8s-demo'
-        KUBECONFIG = 'C:/Users/ujwal/.kube/config'
-    }
+    DOCKER_USER = 'ujwal710'
+    IMAGE_NAME = 'jenkins-k8s-demo'
+    KUBECONFIG = 'C:/Users/ujwal/.kube/minikube-jenkins.yaml'
+}
 
     stages {
         stage('Verify Environment') {
