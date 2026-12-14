@@ -4,13 +4,25 @@ pipeline {
     environment {
         DOCKER_USER = 'ujwal710'
         IMAGE_NAME = 'jenkins-k8s-demo'
+        PATH = "C:\\Users\\theed\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin;${env.PATH}"
+        KUBECONFIG = 'C:\\Users\\theed\\.kube\\minikube-jenkins.yaml'
     }
 
     stages {
+        stage('Verify Environment') {
+            steps {
+                bat '''
+                    docker --version
+                    if errorlevel 1 exit /b 1
+                    kubectl get nodes
+                '''
+            }
+        }
+
         stage('Build Docker Image') {
             steps {
                 bat '''
-                    wsl -d Ubuntu -- docker build -t %DOCKER_USER%/%IMAGE_NAME%:%BUILD_NUMBER% .
+                    docker build -t %DOCKER_USER%/%IMAGE_NAME%:%BUILD_NUMBER% .
                 '''
             }
         }
@@ -24,10 +36,9 @@ pipeline {
                 )]) {
                     bat '''
                         @echo off
-                        echo %DOCKER_TOKEN%| wsl -d Ubuntu -- docker login -u "%DOCKER_USERNAME%" --password-stdin
+                        echo %DOCKER_TOKEN%| docker login -u "%DOCKER_USERNAME%" --password-stdin
                         if errorlevel 1 exit /b 1
-
-                        wsl -d Ubuntu -- docker push %DOCKER_USER%/%IMAGE_NAME%:%BUILD_NUMBER%
+                        docker push %DOCKER_USER%/%IMAGE_NAME%:%BUILD_NUMBER%
                     '''
                 }
             }
@@ -36,10 +47,13 @@ pipeline {
         stage('Deploy to Kubernetes') {
             steps {
                 bat '''
-                    wsl -d Ubuntu -- kubectl set image deployment/jenkins-demo nginx=%DOCKER_USER%/%IMAGE_NAME%:%BUILD_NUMBER%
+                    kubectl apply -f k8s/deployment.yaml
                     if errorlevel 1 exit /b 1
-
-                    wsl -d Ubuntu -- kubectl rollout status deployment/jenkins-demo --timeout=180s
+                    kubectl apply -f k8s/service.yaml
+                    if errorlevel 1 exit /b 1
+                    kubectl set image deployment/jenkins-demo nginx=%DOCKER_USER%/%IMAGE_NAME%:%BUILD_NUMBER%
+                    if errorlevel 1 exit /b 1
+                    kubectl rollout status deployment/jenkins-demo --timeout=180s
                 '''
             }
         }
@@ -47,7 +61,7 @@ pipeline {
 
     post {
         always {
-            bat 'wsl -d Ubuntu -- docker logout || exit /b 0'
+            bat(returnStatus: true, script: 'docker logout')
         }
     }
 }
