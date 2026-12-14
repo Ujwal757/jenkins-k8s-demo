@@ -10,14 +10,27 @@ pipeline {
 
     stages {
         stage('Verify Environment') {
-            steps {
-                bat '''
-                    docker --version
-                    if errorlevel 1 exit /b 1
-                    kubectl get nodes
-                '''
-            }
-        }
+    steps {
+        bat '''
+            whoami
+
+            where docker
+            if errorlevel 1 exit /b 1
+
+            docker --version
+            if errorlevel 1 exit /b 1
+
+            docker info
+            if errorlevel 1 exit /b 1
+
+            kubectl version --client
+            if errorlevel 1 exit /b 1
+
+            kubectl get nodes
+            if errorlevel 1 exit /b 1
+        '''
+    }
+}
 
         stage('Build Docker Image') {
             steps {
